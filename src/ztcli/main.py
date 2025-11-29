@@ -299,16 +299,39 @@ _ztcli_complete_network_ids() {
         echo "$networks"
     fi
 }
+
+# Custom completion for member IDs from cache
+_ztcli_complete_member_ids() {
+    local network_id="$1"
+    local cache_db="$HOME/.cache/ztcli/cache.db"
+    if [ -f "$cache_db" ] && command -v sqlite3 >/dev/null 2>&1; then
+        local members=$(sqlite3 "$cache_db" "SELECT node_id FROM members WHERE network_id='$network_id'" 2>/dev/null)
+        echo "$members"
+    fi
+}
 '''
             # Modify the main completion function to use cached network IDs
             modified_script = completion_script.replace(
                 '  return 0\n}',
-                '''  # Add custom network ID completion for network_id arguments
+                '''  # Add custom network ID completion for network_id arguments (pos_0)
   if [[ "${current_action}" =~ _(network|members|member|authorize|deauthorize)_pos_0$ ]]; then
     local network_ids=$(_ztcli_complete_network_ids)
     if [ -n "$network_ids" ]; then
       COMPREPLY+=($(compgen -W "$network_ids" -- "${completing_word}"))
       return 0
+    fi
+  fi
+
+  # Add custom member ID completion for member_id arguments (pos_1)
+  if [[ "${current_action}" =~ _(member|authorize|deauthorize)_pos_1$ ]]; then
+    # Extract network_id from COMP_WORDS (should be at index 2)
+    local network_id="${COMP_WORDS[2]}"
+    if [ -n "$network_id" ]; then
+      local member_ids=$(_ztcli_complete_member_ids "$network_id")
+      if [ -n "$member_ids" ]; then
+        COMPREPLY+=($(compgen -W "$member_ids" -- "${completing_word}"))
+        return 0
+      fi
     fi
   fi
 
