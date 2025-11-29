@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+from tabulate import tabulate
 from ztcli.zerotier_client import ZeroTierClient, ZeroTierAPIError
 from ztcli.cache import ZeroTierCache
 
@@ -35,25 +36,32 @@ def list_networks(client, use_cache=True):
             return
         
         print(f"\nFound {len(networks)} network(s):\n")
+        
+        # Prepare table data
+        table_data = []
         for network in networks:
             if 'config' in network:
                 # Full API response
                 config = network.get('config', {})
-                print(f"ID: {network.get('id')}")
-                print(f"Name: {config.get('name', 'Unnamed')}")
-                print(f"Description: {network.get('description', 'No description')}")
-                print(f"Members: {network.get('totalMemberCount', 0)} total, "
-                      f"{network.get('authorizedMemberCount', 0)} authorized, "
-                      f"{network.get('onlineMemberCount', 0)} online")
-                print(f"Private: {config.get('private', True)}")
+                table_data.append([
+                    network.get('id'),
+                    config.get('name', 'Unnamed'),
+                    network.get('description', 'No description'),
+                    f"{network.get('totalMemberCount', 0)} total, {network.get('authorizedMemberCount', 0)} auth, {network.get('onlineMemberCount', 0)} online",
+                    config.get('private', True)
+                ])
             else:
                 # Cached response
-                print(f"ID: {network.get('network_id')}")
-                print(f"Name: {network.get('name', 'Unnamed')}")
-                print(f"Description: {network.get('description', 'No description')}")
-                print(f"Members: {network.get('member_count', 0)} total")
-                print(f"Private: {network.get('private', True)}")
-            print("-" * 60)
+                table_data.append([
+                    network.get('network_id'),
+                    network.get('name', 'Unnamed'),
+                    network.get('description', 'No description'),
+                    f"{network.get('member_count', 0)} total",
+                    network.get('private', True)
+                ])
+        
+        headers = ['ID', 'Name', 'Description', 'Members', 'Private']
+        print(tabulate(table_data, headers=headers, tablefmt='grid'))
     except ZeroTierAPIError as e:
         print(f"Error listing networks: {e}")
 
@@ -83,24 +91,34 @@ def list_members(client, network_id, use_cache=True):
             return
         
         print(f"\nFound {len(members)} member(s) in network {network_id}:\n")
+        
+        # Prepare table data
+        table_data = []
         for member in members:
             if 'config' in member:
                 # Full API response
                 config = member.get('config', {})
-                print(f"Node ID: {member.get('nodeId')}")
-                print(f"Name: {member.get('name', 'Unnamed')}")
-                print(f"Description: {member.get('description', 'No description')}")
-                print(f"Authorized: {config.get('authorized', False)}")
-                print(f"IP Assignments: {', '.join(config.get('ipAssignments', []))}")
-                print(f"Last Seen: {member.get('lastSeen', 'Never')}")
+                table_data.append([
+                    member.get('nodeId'),
+                    member.get('name', 'Unnamed'),
+                    member.get('description', 'No description'),
+                    config.get('authorized', False),
+                    ', '.join(config.get('ipAssignments', [])),
+                    member.get('lastSeen', 'Never')
+                ])
             else:
                 # Cached response
-                print(f"Node ID: {member.get('node_id')}")
-                print(f"Name: {member.get('name', 'Unnamed')}")
-                print(f"Description: {member.get('description', 'No description')}")
-                print(f"Authorized: {member.get('authorized', False)}")
-                print(f"IP Assignments: {', '.join(member.get('ip_assignments', []))}")
-            print("-" * 60)
+                table_data.append([
+                    member.get('node_id'),
+                    member.get('name', 'Unnamed'),
+                    member.get('description', 'No description'),
+                    member.get('authorized', False),
+                    ', '.join(member.get('ip_assignments', [])),
+                    'N/A'
+                ])
+        
+        headers = ['Node ID', 'Name', 'Description', 'Authorized', 'IP Assignments', 'Last Seen']
+        print(tabulate(table_data, headers=headers, tablefmt='grid'))
     except ZeroTierAPIError as e:
         print(f"Error listing members: {e}")
 
@@ -198,8 +216,10 @@ def show_cache_info():
         if network_count > 0:
             print("\nCached networks:")
             cursor.execute('SELECT network_id, name, member_count, updated_at FROM networks ORDER BY name')
-            for row in cursor.fetchall():
-                print(f"  {row[0]}: {row[1] or 'Unnamed'} ({row[2]} members) - Updated: {row[3]}")
+            rows = cursor.fetchall()
+            table_data = [[row[0], row[1] or 'Unnamed', row[2], row[3]] for row in rows]
+            headers = ['Network ID', 'Name', 'Members', 'Updated At']
+            print(tabulate(table_data, headers=headers, tablefmt='grid'))
         
         cache.close()
     except Exception as e:
