@@ -1,0 +1,14 @@
+[project]
+name = "zerotier-cli"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv>=1.2.1",
+    "requests>=2.32.5",
+    "shtab>=1.8.0",
+]
+
+[project.scripts]
+ztcli = "ztcli.main:main"

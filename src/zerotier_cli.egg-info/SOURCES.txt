@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+src/zerotier_cli.egg-info/PKG-INFO
+src/zerotier_cli.egg-info/SOURCES.txt
+src/zerotier_cli.egg-info/dependency_links.txt
+src/zerotier_cli.egg-info/entry_points.txt
+src/zerotier_cli.egg-info/requires.txt
+src/zerotier_cli.egg-info/top_level.txt
+src/ztcli/__init__.py
+src/ztcli/main.py
+src/ztcli/zerotier_client.py
